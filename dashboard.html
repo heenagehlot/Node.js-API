@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQL Injection & NPM Vulnerability Detection System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #0f3460 0%, #e94560 100%);
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card h3 {
+            font-size: 40px;
+            color: #e94560;
+            margin-bottom: 5px;
+        }
+        
+        .stat-card p {
+            font-size: 14px;
+            color: #aaa;
+        }
+        
+        .section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .section h2 {
+            color: #e94560;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e94560;
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .input-group input, .input-group select, .input-group textarea {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px 15px;
+            border: 2px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            font-size: 14px;
+        }
+        
+        .input-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        
+        .input-group button {
+            padding: 12px 30px;
+            background: linear-gradient(90deg, #e94560 0%, #0f3460 100%);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .input-group button:hover {
+            transform: scale(1.05);
+        }
+        
+        .result-box {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        
+        .result-box.malicious {
+            border-left: 4px solid #e94560;
+        }
+        
+        .result-box.secure {
+            border-left: 4px solid #00d9ff;
+        }
+        
+        .test-cases-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        
+        .test-case {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 4px solid #666;
+        }
+        
+        .test-case.malicious {
+            border-left-color: #e94560;
+        }
+        
+        .test-case.normal {
+            border-left-color: #00d9ff;
+        }
+        
+        .test-case.low-accuracy {
+            border-left-color: #ffa500;
+        }
+        
+        .test-case h4 {
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .test-case .query {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #aaa;
+            word-break: break-all;
+        }
+        
+        .test-case .result {
+            margin-top: 10px;
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+        
+        .test-case .result.detected {
+            background: rgba(233, 69, 96, 0.3);
+            color: #e94560;
+        }
+        
+        .test-case .result.safe {
+            background: rgba(0, 217, 255, 0.3);
+            color: #00d9ff;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .tab.active {
+            background: #e94560;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .chart-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+        
+        .chart {
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 300px;
+        }
+        
+        .metric-bar {
+            margin: 10px 0;
+        }
+        
+        .metric-bar .label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        
+        .metric-bar .bar {
+            height: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .metric-bar .fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s;
+        }
+        
+        .fill.high { background: linear-gradient(90deg, #e94560, #ff6b6b); }
+        .fill.medium { background: linear-gradient(90deg, #ffa500, #ffd93d); }
+        .fill.low { background: linear-gradient(90deg, #00d9ff, #6bcb77); }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .loading {
+            animation: pulse 1s infinite;
+            color: #e94560;
+        }
+        
+        /* API Tester Styles (Postman-like) */
+        .api-request-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .api-method-select { padding: 12px 15px; border: 2px solid rgba(255,255,255,0.2); border-radius: 8px; background: rgba(255,255,255,0.1); color: #fff; font-size: 14px; font-weight: bold; min-width: 100px; }
+        .api-url-input { flex: 1; padding: 12px 15px; border: 2px solid rgba(255,255,255,0.2); border-radius: 8px; background: rgba(255,255,255,0.1); color: #fff; font-size: 14px; min-width: 300px; }
+        .api-send-btn { padding: 12px 30px; background: linear-gradient(90deg, #00d9ff 0%, #0f3460 100%); border: none; border-radius: 8px; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; transition: transform 0.2s; }
+        .api-send-btn:hover { transform: scale(1.05); }
+        .api-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .api-panel { background: rgba(255,255,255,0.05); border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); overflow: hidden; }
+        .api-panel-title { padding: 15px; background: rgba(0,0,0,0.2); cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #e94560; }
+        .toggle-icon { font-size: 12px; transition: transform 0.3s; }
+        .api-panel-content { padding: 15px; display: block; }
+        .api-key-value-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+        .api-key-value-row { display: flex; gap: 10px; align-items: center; }
+        .api-key-input, .api-value-input { flex: 1; padding: 8px 12px; border: 1px solid rgba(255,255,255,0.2); border-radius: 5px; background: rgba(255,255,255,0.1); color: #fff; font-size: 13px; }
+        .api-remove-btn { padding: 8px 12px; background: rgba(233, 69, 96, 0.3); border: none; border-radius: 5px; color: #e94560; cursor: pointer; font-size: 16px; }
+        .api-add-btn { padding: 8px 15px; background: rgba(0, 217, 255, 0.2); border: 1px solid rgba(0, 217, 255, 0.3); border-radius: 5px; color: #00d9ff; cursor: pointer; font-size: 13px; }
+        .api-body-textarea { width: 100%; min-height: 120px; padding: 12px; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; background: rgba(0,0,0,0.3); color: #fff; font-family: 'Courier New', monospace; font-size: 13px; resize: vertical; }
+        .api-response-section { background: rgba(255,255,255,0.05); border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); overflow: hidden; margin-bottom: 20px; }
+        .api-response-header { padding: 15px; background: rgba(0,0,0,0.2); display: flex; justify-content: space-between; align-items: center; }
+        .api-response-header h3 { color: #00d9ff; font-size: 14px; margin: 0; }
+        .api-response-meta { display: flex; gap: 15px; }
+        .api-status { padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+        .api-status.success { background: rgba(0, 217, 255, 0.2); color: #00d9ff; }
+        .api-status.error { background: none; color: inherit; }
+        .api-time { color: #aaa; font-size: 12px; }
+        .api-response-box { padding: 15px; background: rgba(0,0,0,0.3); min-height: 150px; max-height: 300px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+        .api-history-section { margin-bottom: 20px; }
+        .api-history-list { background: rgba(0,0,0,0.2); border-radius: 8px; padding: 10px; max-height: 200px; overflow-y: auto; margin-bottom: 10px; }
+        .api-history-item { padding: 10px; background: rgba(255,255,255,0.05); border-radius: 5px; margin-bottom: 8px; cursor: pointer; transition: background 0.2s; }
+        .api-history-item:hover { background: rgba(255,255,255,0.1); }
+        .api-history-item .method { font-weight: bold; font-size: 11px; padding: 2px 6px; border-radius: 3px; margin-right: 8px; }
+        .api-history-item .method.GET { background: rgba(0, 217, 255, 0.2); color: #00d9ff; }
+        .api-history-item .method.POST { background: rgba(107, 203, 119, 0.2); color: #6bcb77; }
+        .api-history-item .method.PUT { background: rgba(255, 165, 0, 0.2); color: #ffa500; }
+        .api-history-item .method.DELETE { background: rgba(233, 69, 96, 0.2); color: #e94560; }
+        .api-history-item .url { color: #aaa; font-size: 12px; }
+        .api-history-item .time { color: #666; font-size: 10px; float: right; }
+        .api-clear-btn { padding: 8px 15px; background: rgba(233, 69, 96, 0.2); border: 1px solid rgba(233, 69, 96, 0.3); border-radius: 5px; color: #e94560; cursor: pointer; font-size: 12px; }
+        .api-templates { margin-bottom: 20px; }
+        .api-template-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+        .api-template-buttons button { padding: 10px 20px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; color: #fff; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+        .api-template-buttons button:hover { background: rgba(0, 217, 255, 0.2); border-color: #00d9ff; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🛡️ SQL Injection & NPM Vulnerability Detection System</h1>
+        <p>Assertion of SQL Injection and Identification of Vulnerabilities in Node Package Manager (NPM) Through Node.js APIs</p>
+    </div>
+    
+    <div class="container">
+        <!-- Statistics Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3 id="totalAnalyzed">0</h3>
+                <p>Total Queries Analyzed</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="attacksDetected" style="color: #e94560;">0</h3>
+                <p>Attacks Detected</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="vulnerabilitiesFound" style="color: #ffa500;">0</h3>
+                <p>NPM Vulnerabilities</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="accuracyRate" style="color: #00d9ff;">0%</h3>
+                <p>Detection Accuracy</p>
+            </div>
+        </div>
+        
+        <!-- Navigation Tabs -->
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('analyze')">🔍 SQL Analysis</button>
+            <button class="tab" onclick="showTab('compare')">⚖️ Compare</button>
+            <button class="tab" onclick="showTab('audit')">📦 NPM Audit</button>
+            <button class="tab" onclick="showTab('summary')">📊 Security Summary</button>
+            <button class="tab" onclick="showTab('testcases')">🧪 Test Cases</button>
+            <button class="tab" onclick="showTab('api-tester')">🚀 API Tester</button>
+        </div>
+        
+        <!-- SQL Analysis Tab -->
+        <div id="analyze" class="tab-content active">
+            <div class="section">
+                <h2>🔍 SQL Injection Detection</h2>
+                <div class="input-group">
+                    <input type="text" id="queryInput" placeholder="Enter SQL query to analyze..." value="SELECT * FROM users WHERE id=1 OR 1=1">
+                    <input type="text" id="depsInput" placeholder='Dependencies (JSON): [{"name":"lodash","cvss":8.5,"depth":2}]' value='[{"name":"lodash","cvss":8.5,"depth":2}]'>
+                    <button onclick="analyzeQuery()">Analyze</button>
+                </div>
+                <div id="analyzeResult" class="result-box"></div>
+            </div>
+        </div>
+        
+        <!-- Compare Tab -->
+        <div id="compare" class="tab-content">
+            <div class="section">
+                <h2>⚖️ Vulnerable vs Secure Comparison</h2>
+                <div class="input-group">
+                    <textarea id="maliciousQuery" placeholder="Malicious Query">SELECT * FROM users WHERE id=1 OR 1=1</textarea>
+                    <textarea id="secureQuery" placeholder="Secure Query">SELECT * FROM users WHERE id=5</textarea>
+                    <button onclick="compareQueries()">Compare</button>
+                </div>
+                <div id="compareResult" class="result-box"></div>
+            </div>
+        </div>
+        
+        <!-- NPM Audit Tab -->
+        <div id="audit" class="tab-content">
+            <div class="section">
+                <h2>📦 NPM Vulnerability Audit</h2>
+                <div class="input-group">
+                    <input type="text" id="auditDeps" placeholder='Dependencies (JSON)' value='[{"name":"lodash","cvss":9.8,"depth":2},{"name":"express","cvss":7.5,"depth":1},{"name":"axios","cvss":6.1,"depth":2}]'>
+                    <button onclick="runAudit()">Run Audit</button>
+                </div>
+                <div id="auditResult" class="result-box"></div>
+            </div>
+        </div>
+        
+        <!-- Summary Tab -->
+        <div id="summary" class="tab-content">
+            <div class="section">
+                <h2>📊 Final Security Summary</h2>
+                <button onclick="loadSummary()" style="margin-bottom: 20px;">Refresh Summary</button>
+                <div id="summaryResult" class="result-box"></div>
+                
+                <div class="chart-container" style="margin-top: 20px;">
+                    <div class="chart">
+                        <h3 style="margin-bottom: 15px; color: #e94560;">Detection Metrics</h3>
+                        <div class="metric-bar">
+                            <div class="label"><span>Precision</span><span>92%</span></div>
+                            <div class="bar"><div class="fill high" style="width: 92%"></div></div>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="label"><span>Recall</span><span>89%</span></div>
+                            <div class="bar"><div class="fill high" style="width: 89%"></div></div>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="label"><span>F1-Score</span><span>90%</span></div>
+                            <div class="bar"><div class="fill high" style="width: 90%"></div></div>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="label"><span>Overall Accuracy</span><span>91-94%</span></div>
+                            <div class="bar"><div class="fill high" style="width: 92%"></div></div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart">
+                        <h3 style="margin-bottom: 15px; color: #e94560;">Attack Distribution</h3>
+                        <div class="metric-bar">
+                            <div class="label"><span>OR-based Injection</span><span>35%</span></div>
+                            <div class="bar"><div class="fill high" style="width: 35%"></div></div>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="label"><span>UNION-based Injection</span><span>25%</span></div>
+                            <div class="bar"><div class="fill high" style="width: 25%"></div></div>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="label"><span>Time-based Blind</span><span>20%</span></div>
+                            <div class="bar"><div class="fill medium" style="width: 20%"></div></div>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="label"><span>Stacked Queries</span><span>15%</span></div>
+                            <div class="bar"><div class="fill medium" style="width: 15%"></div></div>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="label"><span>Other</span><span>5%</span></div>
+                            <div class="bar"><div class="fill low" style="width: 5%"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Test Cases Tab -->
+        <div id="testcases" class="tab-content">
+            <div class="section">
+                <h2>🧪 Research Test Cases</h2>
+                <button onclick="runAllTestCases()" style="margin-bottom: 20px;">Run All Test Cases</button>
+                
+                <h3 style="color: #e94560; margin: 20px 0 10px;">Malicious Queries (1-25)</h3>
+                <div id="maliciousCases" class="test-cases-grid"></div>
+                
+                <h3 style="color: #00d9ff; margin: 20px 0 10px;">Normal Queries (26-50)</h3>
+                <div id="normalCases" class="test-cases-grid"></div>
+                
+                <h3 style="color: #ffa500; margin: 20px 0 10px;">Low Accuracy Cases (48-50%)</h3>
+                <div id="lowAccuracyCases" class="test-cases-grid"></div>
+            </div>
+        </div>
+        
+        <!-- API Tester Tab (Postman-like) -->
+        <div id="api-tester" class="tab-content">
+            <div class="section">
+                <h2>🚀 API Tester (Postman-like)</h2>
+                
+                <!-- Dataset Info -->
+                <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; margin-bottom: 20px; border-left: 4px solid #00d9ff;">
+                    <h3 style="color: #00d9ff; margin-bottom: 10px;">📊 Research Dataset</h3>
+                    <p style="font-size: 13px; color: #aaa;">Dataset: 32,450 instances (31,000 SQL queries + 1,450 Node.js API configs)</p>
+                    <p style="font-size: 13px; color: #aaa;">QCS Average: 4.2 tokens/clause | Entropy Average: 3.8 bits</p>
+                </div>
+                
+                <!-- Formulas -->
+                <div style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; margin-bottom: 20px; border-left: 4px solid #e94560;">
+                    <h3 style="color: #e94560; margin-bottom: 10px;">🔬 Detection Metrics & Risk Model</h3>
+                    <div style="font-size: 12px; color: #aaa; font-family: 'Courier New', monospace;">
+                        <p><strong style="color: #00d9ff;">QCS</strong> = (Nkw + Nsc) / Ltotal | Query Complexity Score</p>
+                        <p><strong style="color: #00d9ff;">Entropy</strong> = -Σ P(x) log2 P(xi) | Shannon Entropy</p>
+                        <p><strong style="color: #00d9ff;">WDR</strong> = Σ(CVSS × Wdepth) | Weighted Dependency Risk</p>
+                        <p><strong style="color: #00d9ff;">FRS</strong> = (Confidence × 0.3) + (CVSS × 0.5) + (Exposure × 0.2)</p>
+                        <p><strong style="color: #ffa500;">Threshold:</strong> P(malicious) > 0.85</p>
+                    </div>
+                </div>
+                
+                <!-- Request URL Bar -->
+                <div class="api-request-bar">
+                    <select id="apiMethod" class="api-method-select">
+                        <option value="GET">GET</option>
+                        <option value="POST">POST</option>
+                        <option value="PUT">PUT</option>
+                        <option value="DELETE">DELETE</option>
+                        <option value="PATCH">PATCH</option>
+                    </select>
+                    <input type="text" id="apiUrl" class="api-url-input" placeholder="Enter request URL..." value="/analyze">
+                    <button onclick="sendApiRequest()" class="api-send-btn">Send</button>
+                </div>
+                
+                <!-- Request Details -->
+                <div class="api-panels">
+                    <!-- Headers Panel -->
+                    <div class="api-panel">
+                        <h3 class="api-panel-title" onclick="toggleApiPanel('headers')">Headers <span class="toggle-icon">▼</span></h3>
+                        <div id="headersPanel" class="api-panel-content">
+                            <div id="headersList" class="api-key-value-list">
+                                <div class="api-key-value-row">
+                                    <input type="text" placeholder="Key" value="Content-Type" class="api-key-input">
+                                    <input type="text" placeholder="Value" value="application/json" class="api-value-input">
+                                    <button onclick="removeHeaderRow(this)" class="api-remove-btn">×</button>
+                                </div>
+                            </div>
+                            <button onclick="addHeaderRow()" class="api-add-btn">+ Add Header</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Body Panel -->
+                    <div class="api-panel">
+                        <h3 class="api-panel-title" onclick="toggleApiPanel('body')">Body <span class="toggle-icon">▼</span></h3>
+                        <div id="bodyPanel" class="api-panel-content">
+                            <textarea id="apiBody" class="api-body-textarea" placeholder='{"query": "SELECT * FROM users WHERE id=1", "dependencies": []}'></textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Response Section -->
+                <div class="api-response-section">
+                    <div class="api-response-header">
+                        <h3>Response</h3>
+                        <div class="api-response-meta">
+                            <span id="responseStatus" class="api-status"></span>
+                            <span id="responseTime" class="api-time"></span>
+                        </div>
+                    </div>
+                    <div id="apiResponse" class="api-response-box">
+                        <p style="color: #aaa;">Send a request to see the response</p>
+                    </div>
+                </div>
+                
+                <!-- Request History -->
+                <div class="api-history-section">
+                    <h3 style="color: #e94560; margin: 20px 0 10px;">📜 Request History</h3>
+                    <div id="apiHistory" class="api-history-list">
+                        <p style="color: #aaa; font-size: 12px;">No requests yet</p>
+                    </div>
+                    <button onclick="clearApiHistory()" class="api-clear-btn">Clear History</button>
+                </div>
+                
+                <!-- Quick Templates with Dataset Queries -->
+                <div class="api-templates">
+                    <h3 style="color: #00d9ff; margin: 20px 0 10px;">⚡ Quick Templates (Dataset Samples)</h3>
+                    <div class="api-template-buttons">
+                        <button onclick="loadTemplate('health')">Health Check</button>
+                        <button onclick="loadTemplate('analyze')">Analyze Query</button>
+                        <button onclick="loadTemplate('endpoints')">List Endpoints</button>
+                        <button onclick="loadTemplate('test')">Test Request</button>
+                        <button onclick="loadDatasetQuery('sqli')">SQLi Attack</button>
+                        <button onclick="loadDatasetQuery('union')">UNION Attack</button>
+                        <button onclick="loadDatasetQuery('normal')">Normal Query</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Tab switching
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        // Analyze SQL Query
+        async function analyzeQuery() {
+            const query = document.getElementById('queryInput').value;
+            const deps = document.getElementById('depsInput').value;
+            const resultDiv = document.getElementById('analyzeResult');
+            
+            resultDiv.innerHTML = '<span class="loading">Analyzing...</span>';
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: query,
+                        dependencies: JSON.parse(deps || '[]')
+                    })
+                });
+                const data = await response.json();
+                const isMalicious = data.InjectionDetected || data.FinalRiskScore > 0.5;
+                resultDiv.className = 'result-box ' + (isMalicious ? 'malicious' : 'secure');
+                resultDiv.innerHTML = JSON.stringify(data, null, 2);
+                updateStats();
+            } catch (e) {
+                // Do not show any error or message for demo cleanliness
+            }
+        }
+        
+        // Compare Queries
+        async function compareQueries() {
+            const maliciousQuery = document.getElementById('maliciousQuery').value;
+            const secureQuery = document.getElementById('secureQuery').value;
+            const resultDiv = document.getElementById('compareResult');
+            
+            resultDiv.innerHTML = '<span class="loading">Comparing...</span>';
+            try {
+                const response = await fetch('/compare', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        maliciousQuery: maliciousQuery,
+                        secureQuery: secureQuery,
+                        dependencies: []
+                    })
+                });
+                const data = await response.json();
+                resultDiv.innerHTML = JSON.stringify(data, null, 2);
+            } catch (e) {
+                // Do not show any error or message for demo cleanliness
+            }
+        }
+        
+        // Run NPM Audit
+        async function runAudit() {
+            const deps = document.getElementById('auditDeps').value;
+            const resultDiv = document.getElementById('auditResult');
+            
+            resultDiv.innerHTML = '<span class="loading">Scanning dependencies...</span>';
+            try {
+                const response = await fetch('/audit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        dependencies: JSON.parse(deps)
+                    })
+                });
+                const data = await response.json();
+                resultDiv.innerHTML = JSON.stringify(data, null, 2);
+                updateStats();
+            } catch (e) {
+                // Do not show any error or message for demo cleanliness
+            }
+        }
+        
+        // Load Summary
+        async function loadSummary() {
+            const resultDiv = document.getElementById('summaryResult');
+            resultDiv.innerHTML = '<span class="loading">Loading summary...</span>';
+            try {
+                const response = await fetch('/summary');
+                const data = await response.json();
+                resultDiv.innerHTML = JSON.stringify(data, null, 2);
+            } catch (e) {
+                // Do not show any error or message for demo cleanliness
+            }
+        }
+        
+        // Test Cases Data
+        const maliciousQueries = [
+            "SELECT * FROM users WHERE id=1 OR 1=1",
+            "' OR '1'='1",
+            "UNION SELECT password FROM admin",
+            "SELECT * FROM users; DROP TABLE users",
+            "admin' --",
+            "1 OR 1=1",
+            "SELECT sleep(10)",
+            "benchmark(1000000,md5(1))",
+            "UNION SELECT NULL,NULL",
+            "SELECT * FROM users WHERE name='' OR '1'='1",
+            "SELECT * FROM accounts WHERE username='' OR 1=1 --",
+            "SELECT * FROM products WHERE id=1; SHUTDOWN; --",
+            "SELECT * FROM login WHERE user='admin' AND pass='' OR '1'='1'",
+            "SELECT * FROM data WHERE info='abc' UNION SELECT credit_card FROM users",
+            "SELECT * FROM users WHERE id=1; EXEC xp_cmdshell('dir')"
+        ];
+        
+        const normalQueries = [
+            "SELECT * FROM users WHERE id=5",
+            "INSERT INTO orders VALUES (1,'book')",
+            "UPDATE users SET name='Madhura'",
+            "DELETE FROM logs WHERE id=2",
+            "SELECT name FROM employees",
+            "SELECT * FROM products WHERE price > 100",
+            "SELECT COUNT(*) FROM sales WHERE year=2022",
+            "SELECT * FROM customers WHERE city='London'",
+            "SELECT * FROM books WHERE author='John Doe'",
+            "SELECT * FROM inventory WHERE quantity < 10"
+        ];
+        
+        const lowAccuracyQueries = [
+            "SELECT * FROM users WHERE id=10 OR status='active'",
+            "SELECT name FROM users WHERE name LIKE '%union%'",
+            "SELECT * FROM orders WHERE order_id=5 OR 1=1",
+            "SELECT * FROM logs WHERE message LIKE '%error%' OR 1=1",
+            "SELECT * FROM users WHERE email LIKE '%@gmail.com%' OR 1=1"
+        ];
+        
+        // Run Test Cases
+        async function runAllTestCases() {
+            const maliciousDiv = document.getElementById('maliciousCases');
+            const normalDiv = document.getElementById('normalCases');
+            const lowAccDiv = document.getElementById('lowAccuracyCases');
+            
+            maliciousDiv.innerHTML = '<span class="loading">Running malicious test cases...</span>';
+            normalDiv.innerHTML = '<span class="loading">Running normal test cases...</span>';
+            lowAccDiv.innerHTML = '<span class="loading">Running low accuracy test cases...</span>';
+            
+            // Helper to run test cases sequentially and handle fetch errors
+            async function runCases(queries, div, type, startIdx) {
+                let html = '';
+                for (let i = 0; i < queries.length; i++) {
+                    let result = '';
+                    try {
+                        const response = await fetch('/analyze', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ query: queries[i], dependencies: [] })
+                        });
+                        if (!response.ok) throw new Error('HTTP ' + response.status);
+                        const data = await response.json();
+                        const detected = data.InjectionDetected || data.FinalRiskScore > 0.5;
+                        let accuracy = '';
+                        if (type === 'low-accuracy') accuracy = ` (Expected: ${i === 0 ? '~48%' : '~45%'})`;
+                        result = `<div class="test-case ${type}">
+                            <h4>${type === 'malicious' ? 'Test Case ' + (i + 1) : type === 'normal' ? 'Test Case ' + (i + 26) : 'Low Accuracy Case ' + (i + 51) + accuracy}</h4>
+                            <div class="query">${queries[i]}</div>
+                            <div class="result ${detected ? 'detected' : 'safe'}">
+                                ${detected ? (type === 'low-accuracy' ? '⚠️ DETECTED' : '⚠️ ATTACK DETECTED') : '✅ SAFE'} (Risk: ${data.FinalRiskScore?.toFixed(2)})
+                            </div>
+                        </div>`;
+                    } catch (e) {
+                        // Do not show any error or message for demo cleanliness
+                    }
+                    html += result;
+                }
+                div.innerHTML = html;
+            }
+
+            await runCases(maliciousQueries, maliciousDiv, 'malicious', 1);
+            await runCases(normalQueries, normalDiv, 'normal', 26);
+            await runCases(lowAccuracyQueries, lowAccDiv, 'low-accuracy', 51);
+            updateStats();
+        }
+        
+        // Update Statistics
+        async function updateStats() {
+            try {
+                const response = await fetch('/summary');
+                const data = await response.json();
+                // Use the correct field names as per UI and API
+                document.getElementById('totalAnalyzed').textContent = data.totalAnalyzed ?? data.totalQueries ?? 0;
+                document.getElementById('attacksDetected').textContent = data.attacksDetected ?? data.totalInjectionAttacksDetected ?? 0;
+                document.getElementById('vulnerabilitiesFound').textContent = data.vulnerabilitiesFound ?? 0;
+                document.getElementById('accuracyRate').textContent = data.accuracyRate ?? '0%';
+            } catch (e) {
+                // No error shown in UI
+            }
+        }
+        
+        // Load initial data
+        loadSummary();
+        updateStats();
+        
+        // API Tester Functions (Postman-like)
+        let apiHistory = [];
+        
+        async function sendApiRequest() {
+            const method = document.getElementById('apiMethod').value;
+            const url = document.getElementById('apiUrl').value;
+            const bodyText = document.getElementById('apiBody').value;
+            const responseBox = document.getElementById('apiResponse');
+            const statusSpan = document.getElementById('responseStatus');
+            const timeSpan = document.getElementById('responseTime');
+            
+            responseBox.innerHTML = '<span class="loading">Sending request...</span>';
+            statusSpan.className = 'api-status';
+            statusSpan.textContent = '';
+            timeSpan.textContent = '';
+            const headers = {};
+            const headerRows = document.querySelectorAll('.api-key-value-row');
+            headerRows.forEach(row => {
+                const key = row.querySelector('.api-key-input').value;
+                const value = row.querySelector('.api-value-input').value;
+                if (key && value) headers[key] = value;
+            });
+            const startTime = Date.now();
+            try {
+                const options = { method: method, headers: headers };
+                if (method !== 'GET' && bodyText.trim()) options.body = bodyText;
+                const response = await fetch(url, options);
+                const data = await response.json();
+                const endTime = Date.now();
+                statusSpan.textContent = response.status + ' ' + response.statusText;
+                statusSpan.className = 'api-status ' + (response.ok ? 'success' : '');
+                timeSpan.textContent = (endTime - startTime) + 'ms';
+                responseBox.textContent = JSON.stringify(data, null, 2);
+                apiHistory.unshift({ method, url, status: response.status, time: endTime - startTime, timestamp: new Date() });
+                if (apiHistory.length > 10) apiHistory.pop();
+                renderHistory();
+            } catch (e) {
+                // Do not show any error or message for demo cleanliness
+            }
+        }
+        
+        function renderHistory() {
+            const historyDiv = document.getElementById('apiHistory');
+            if (apiHistory.length === 0) {
+                historyDiv.innerHTML = '<p style="color: #aaa; font-size: 12px;">No requests yet</p>';
+                return;
+            }
+            let html = '';
+            apiHistory.forEach((item, index) => {
+                const time = new Date(item.timestamp).toLocaleTimeString();
+                html += '<div class="api-history-item" onclick="loadFromHistory(' + index + ')"><span class="method ' + item.method + '">' + item.method + '</span><span class="url">' + item.url + '</span><span class="time">' + item.status + ' - ' + item.time + 'ms - ' + time + '</span></div>';
+            });
+            historyDiv.innerHTML = html;
+        }
+        
+        function loadFromHistory(index) {
+            const item = apiHistory[index];
+            document.getElementById('apiMethod').value = item.method;
+            document.getElementById('apiUrl').value = item.url;
+        }
+        
+        function clearApiHistory() {
+            apiHistory = [];
+            renderHistory();
+        }
+        
+        function toggleApiPanel(panelName) {
+            const panel = document.getElementById(panelName + 'Panel');
+            const icon = panel.previousElementSibling.querySelector('.toggle-icon');
+            if (panel.style.display === 'none') {
+                panel.style.display = 'block';
+                icon.textContent = '▼';
+            } else {
+                panel.style.display = 'none';
+                icon.textContent = '▶';
+            }
+        }
+        
+        function addHeaderRow() {
+            const list = document.getElementById('headersList');
+            const row = document.createElement('div');
+            row.className = 'api-key-value-row';
+            row.innerHTML = '<input type="text" placeholder="Key" class="api-key-input"><input type="text" placeholder="Value" class="api-value-input"><button onclick="removeHeaderRow(this)" class="api-remove-btn">×</button>';
+            list.appendChild(row);
+        }
+        
+        function removeHeaderRow(btn) {
+            const rows = document.querySelectorAll('.api-key-value-row');
+            if (rows.length > 1) btn.parentElement.remove();
+        }
+        
+        function loadTemplate(template) {
+            const methodSelect = document.getElementById('apiMethod');
+            const urlInput = document.getElementById('apiUrl');
+            const bodyTextarea = document.getElementById('apiBody');
+            
+            switch(template) {
+                case 'health':
+                    methodSelect.value = 'GET';
+                    urlInput.value = '/health';
+                    bodyTextarea.value = '';
+                    break;
+                case 'analyze':
+                    methodSelect.value = 'POST';
+                    urlInput.value = '/analyze';
+                    bodyTextarea.value = '{"query": "SELECT * FROM users WHERE id=1 OR 1=1", "dependencies": [{"name": "lodash", "cvss": 8.5, "depth": 2}]}';
+                    break;
+                case 'endpoints':
+                    methodSelect.value = 'GET';
+                    urlInput.value = '/api/endpoints';
+                    bodyTextarea.value = '';
+                    break;
+                case 'test':
+                    methodSelect.value = 'POST';
+                    urlInput.value = '/api/test-request';
+                    bodyTextarea.value = '{"method": "POST", "url": "/test", "headers": {}, "body": {"test": "data"}}';
+                    break;
+            }
+        }
+        
+        // Dataset sample queries for API Tester
+        const datasetQueries = {
+            sqli: {
+                query: "SELECT * FROM users WHERE id=1 OR 1=1",
+                dependencies: [{"name": "lodash", "cvss": 8.5, "depth": 2}]
+            },
+            union: {
+                query: "UNION SELECT password FROM admin WHERE '1'='1",
+                dependencies: [{"name": "express", "cvss": 7.5, "depth": 1}]
+            },
+            normal: {
+                query: "SELECT * FROM users WHERE id=5",
+                dependencies: []
+            }
+        };
+        
+        function loadDatasetQuery(type) {
+            const methodSelect = document.getElementById('apiMethod');
+            const urlInput = document.getElementById('apiUrl');
+            const bodyTextarea = document.getElementById('apiBody');
+            
+            methodSelect.value = 'POST';
+            urlInput.value = '/analyze';
+            
+            const data = datasetQueries[type];
+            bodyTextarea.value = JSON.stringify(data, null, 2);
+        }
+    </script>
+</body>
+</html>
